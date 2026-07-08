@@ -15,8 +15,16 @@
     padding: 24px;
   }
   .wrap { max-width: 1040px; margin: 0 auto; }
+  .head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
   h1 { font-size: 22px; margin: 0 0 2px; }
   .sub { color: #6b7280; font-size: 13px; margin-bottom: 20px; }
+  .live-pill {
+    display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600;
+    padding:6px 12px; border-radius:999px; border:1px solid #e5e7eb; background:#fff; color:#6b7280;
+  }
+  .live-pill .dotp { width:9px; height:9px; border-radius:50%; background:#9ca3af; }
+  .live-pill.on { color:#166534; border-color:#bbf7d0; background:#f0fdf4; }
+  .live-pill.on .dotp { background:#22c55e; box-shadow:0 0 0 3px #dcfce7; }
 
   .controls {
     background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
@@ -73,7 +81,10 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>Super Glow — Costco Launch Timeline</h1>
+  <div class="head">
+    <h1>Super Glow — Costco Launch Timeline</h1>
+    <span class="live-pill" id="livePill"><span class="dotp"></span><span id="liveText">Local mode</span></span>
+  </div>
   <div class="sub">Buyer confirmation assumed <b>Thu, Jul 9, 2026</b>. Powder production starts on confirmation; packaging can't start until the science binder is approved.</div>
 
   <div class="controls">
@@ -93,11 +104,11 @@
       </div>
       <div class="slider-block">
         <div class="slider-label"><span><i class="dot" style="background:#0ea5e9"></i>Pack-out @ PRC</span><b id="prcVal"></b></div>
-        <input type="range" id="prc" min="1" max="8" step="1" value="4">
+        <input type="range" id="prc" min="1" max="8" step="1" value="3">
       </div>
       <div class="slider-block">
         <div class="slider-label"><span><i class="dot" style="background:#0f766e"></i>Ship + distribute</span><b id="shipVal"></b></div>
-        <input type="range" id="ship" min="1" max="6" step="1" value="2">
+        <input type="range" id="ship" min="1" max="6" step="1" value="3">
       </div>
     </div>
   </div>
@@ -122,11 +133,29 @@
   </div>
 </div>
 
+<!-- ============================================================= -->
+<!--  LIVE SYNC CONFIG                                             -->
+<!--  Paste your Firebase config values between the quotes below.  -->
+<!--  Until you do, the dashboard runs fine in local-only mode.    -->
+<!--  Full setup steps are in README.md.                           -->
+<!-- ============================================================= -->
+<script>
+  const FIREBASE_CONFIG = {
+    apiKey: "PASTE_apiKey_HERE",
+    authDomain: "PASTE_authDomain_HERE",
+    databaseURL: "PASTE_databaseURL_HERE",
+    projectId: "PASTE_projectId_HERE"
+  };
+</script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
 <script>
   const DAY = 86400000;
   const START = new Date(2026, 6, 9);          // Jul 9, 2026 (confirmation)
   const AXIS_START = new Date(2026, 6, 1);      // Jul 1, 2026
-  const DEFAULTS = { binder:45, powder:12, pkg:8, prc:4, ship:2 };
+  const DEFAULTS = { binder:45, powder:12, pkg:8, prc:3, ship:3 };
+  const IDS = ['binder','powder','pkg','prc','ship'];
 
   const addD = (base, days) => new Date(base.getTime() + days * DAY);
   const fmt = d => d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
@@ -173,27 +202,28 @@
       </div></div>`;
   }
 
+  const el = id => document.getElementById(id);
   const vals = () => ({
-    binder:+binder.value, powder:+powder.value, pkg:+pkg.value, prc:+prc.value, ship:+ship.value
+    binder:+el('binder').value, powder:+el('powder').value, pkg:+el('pkg').value,
+    prc:+el('prc').value, ship:+el('ship').value
   });
 
   function render() {
     const v = vals();
-    binderVal.textContent = v.binder + ' days';
-    powderVal.textContent = v.powder + ' wk';
-    pkgVal.textContent    = v.pkg + ' wk';
-    prcVal.textContent    = v.prc + ' wk';
-    shipVal.textContent   = v.ship + ' wk';
+    el('binderVal').textContent = v.binder + ' days';
+    el('powderVal').textContent = v.powder + ' wk';
+    el('pkgVal').textContent    = v.pkg + ' wk';
+    el('prcVal').textContent    = v.prc + ' wk';
+    el('shipVal').textContent   = v.ship + ' wk';
 
     const r = compute(v);
-    // dynamic axis end: month after ship end + 1 month padding
     AXIS_END = new Date(r.shipEnd.getFullYear(), r.shipEnd.getMonth() + 2, 1);
     AXIS_SPAN = (AXIS_END - AXIS_START) / DAY;
     buildAxis();
 
     const weeks = Math.round((r.shipEnd - START) / DAY / 7);
-    shipDate.textContent = fmt(r.shipEnd);
-    shipWk.textContent = `(~${weeks} weeks from confirmation)`;
+    el('shipDate').textContent = fmt(r.shipEnd);
+    el('shipWk').textContent = `(~${weeks} weeks from confirmation)`;
 
     let html = '';
     html += bar('wait',   r.binderStart, r.binderEnd, {name:'Science binder', sub:`Costco · ${v.binder} days`, bar:'Approval'});
@@ -201,21 +231,86 @@
     html += bar('pkg',    r.pkgStart,    r.pkgEnd,    {name:'Packaging', sub:`${v.pkg} wk · needs binder`, bar:'Produce packaging'});
     html += bar('prc',    r.prcStart,    r.prcEnd,    {name:'Pack-out @ PRC', sub:`${v.prc} wk`, bar:'Pack out'});
     html += bar('ship',   r.shipStart,   r.shipEnd,   {name:'Ship + distribute', sub:`${v.ship} wk`, bar:'To Costco'});
-    rows.innerHTML = html;
+    el('rows').innerHTML = html;
 
     const critLabel = r.critical === 'packaging'
       ? `The <span class="critical">packaging track is the critical path</span> — packaging finishes ${fmtShort(r.pkgEnd)}, after powder (${fmtShort(r.powderEnd)}), so binder + packaging time drives the launch date.`
       : `The <span class="critical">powder track is the critical path</span> — powder finishes ${fmtShort(r.powderEnd)}, after packaging (${fmtShort(r.pkgEnd)}), so binder approval no longer gates the launch.`;
-    note.innerHTML = `Pack-out can't begin until <b>both</b> powder and packaging are done (${fmtShort(r.bothReady)}). ${critLabel}`;
+    el('note').innerHTML = `Pack-out can't begin until <b>both</b> powder and packaging are done (${fmtShort(r.bothReady)}). ${critLabel}`;
   }
 
-  ['binder','powder','pkg','prc','ship'].forEach(id =>
-    document.getElementById(id).addEventListener('input', render));
-  document.getElementById('reset').addEventListener('click', () => {
-    for (const k in DEFAULTS) document.getElementById(k).value = DEFAULTS[k];
+  // ---------- Live sync (Firebase Realtime Database) ----------
+  let applyingRemote = false;   // guard so remote updates don't echo back as new writes
+  let stateRef = null;
+  let writeTimer = null;
+
+  function setSliders(v) {
+    IDS.forEach(id => { if (v[id] != null) el(id).value = v[id]; });
+  }
+
+  function pushState() {
+    if (!stateRef) return;
+    clearTimeout(writeTimer);
+    writeTimer = setTimeout(() => {
+      stateRef.set({ ...vals(), ts: Date.now() });
+    }, 120);   // debounce rapid slider drags
+  }
+
+  function onLocalInput() {
     render();
+    if (!applyingRemote) pushState();
+  }
+
+  const isConfigured = !Object.values(FIREBASE_CONFIG).some(x => String(x).includes('PASTE_'));
+
+  function startLive() {
+    try {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      const db = firebase.database();
+      stateRef = db.ref('state');
+
+      // Receive shared slider state from everyone else
+      stateRef.on('value', snap => {
+        const v = snap.val();
+        if (!v) return;
+        applyingRemote = true;
+        setSliders(v);
+        render();
+        applyingRemote = false;
+      });
+
+      // Presence: how many people are viewing right now
+      const presence = db.ref('presence');
+      const me = presence.push();
+      me.onDisconnect().remove();
+      me.set(true);
+      presence.on('value', s => {
+        const n = s.numChildren();
+        el('liveText').textContent = n <= 1 ? 'Live · just you' : `Live · ${n} viewing`;
+      });
+
+      el('livePill').classList.add('on');
+      el('liveText').textContent = 'Live';
+    } catch (e) {
+      el('liveText').textContent = 'Local mode';
+      console.error('Firebase init failed:', e);
+    }
+  }
+
+  // ---------- Wire up ----------
+  IDS.forEach(id => el(id).addEventListener('input', onLocalInput));
+  el('reset').addEventListener('click', () => {
+    setSliders(DEFAULTS);
+    render();
+    pushState();
   });
+
   render();
+  if (isConfigured && window.firebase) {
+    startLive();
+  } else {
+    el('liveText').textContent = 'Local mode';
+  }
 </script>
 </body>
 </html>
