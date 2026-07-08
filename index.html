@@ -69,12 +69,15 @@
   #pkg    { accent-color:#8b5cf6; }
   #prc    { accent-color:#0ea5e9; }
   #ship   { accent-color:#0f766e; }
+  #seedhold, #seedlead { accent-color:#16a34a; }
 
   .stats { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px; }
-  .stat { flex:1 1 260px; border-radius:12px; padding:16px 20px; }
+  .stat { flex:1 1 240px; border-radius:12px; padding:16px 20px; }
   .stat .lbl { font-size:13px; opacity:.85; margin-bottom:4px; }
   .stat .date { font-size:22px; font-weight:800; letter-spacing:-.01em; }
   .stat .wk { font-size:12px; opacity:.8; margin-top:2px; }
+  .stat.seed { background:var(--panel); border:1px solid var(--border); border-left:4px solid #16a34a; }
+  .stat.seed .date { color:#4ade80; }
   .stat.dc { background:var(--panel); border:1px solid var(--border); border-left:4px solid #38bdf8; }
   .stat.dc .date { color:#7dd3fc; }
   .stat.launch { background:#0f766e; color:#fff; }
@@ -102,12 +105,13 @@
   .bar.pkg { background:#8b5cf6; }
   .bar.prc { background:#0ea5e9; }
   .bar.ship { background:#0f766e; }
+  .bar.seed { background:repeating-linear-gradient(45deg,#16a34a,#16a34a 6px,#15903d 6px,#15903d 12px); }
   .bar .datetag { position:absolute; right:-1px; transform:translateX(100%); padding-left:6px; color:var(--text); font-weight:600; }
 
   .legend { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; font-size:12px; color:var(--muted); }
   .legend span { display:flex; align-items:center; gap:6px; }
   .sw { width:14px; height:14px; border-radius:3px; }
-  .note { font-size:12px; color:var(--muted); margin-top:14px; line-height:1.5; }
+  .note { font-size:12px; color:var(--muted); margin-top:14px; line-height:1.6; }
   .critical { color:#fbbf24; font-weight:600; }
 </style>
 </head>
@@ -126,6 +130,11 @@
       <label class="field">
         <span>Buyer confirmation date</span>
         <input type="date" id="confirm" value="2026-07-09">
+      </label>
+      <label class="switch">
+        <input type="checkbox" id="seed" checked>
+        <span class="track-sw"></span>
+        <span>Seed early units (30-day in-club)<small>First pack-out units skimmed &amp; shipped early to start the clock</small></span>
       </label>
     </div>
 
@@ -150,17 +159,30 @@
         <div class="slider-label"><span><i class="dot" style="background:#0f766e"></i>Ship + distribute</span><b id="shipVal"></b></div>
         <input type="range" id="ship" min="1" max="6" step="1" value="3">
       </div>
+      <div class="slider-block seedctl">
+        <div class="slider-label"><span><i class="dot" style="background:#16a34a"></i>In-club hold (seed)</span><b id="seedholdVal"></b></div>
+        <input type="range" id="seedhold" min="15" max="60" step="5" value="30">
+      </div>
+      <div class="slider-block seedctl">
+        <div class="slider-label"><span><i class="dot" style="background:#16a34a"></i>Seed ship lead</span><b id="seedleadVal"></b></div>
+        <input type="range" id="seedlead" min="2" max="14" step="1" value="5">
+      </div>
     </div>
   </div>
 
   <div class="stats">
+    <div class="stat seed" id="seedCard">
+      <div class="lbl">Seed units land in Costco DC</div>
+      <div class="date" id="seedDate">—</div>
+      <div class="wk">30-day in-club clock starts</div>
+    </div>
     <div class="stat dc">
-      <div class="lbl">Product lands in Costco DC</div>
+      <div class="lbl">Full product in Costco DC</div>
       <div class="date" id="dcDate">—</div>
       <div class="wk">1 week before launch</div>
     </div>
     <div class="stat launch">
-      <div class="lbl">Product hits Costco warehouses (launch)</div>
+      <div class="lbl">Launch (Costco, Monday)</div>
       <div class="date" id="shipDate">—</div>
       <div class="wk" id="shipWk"></div>
     </div>
@@ -175,7 +197,8 @@
       <span><i class="sw" style="background:#8b5cf6"></i>Packaging</span>
       <span><i class="sw" style="background:#0ea5e9"></i>Pack-out @ PRC</span>
       <span><i class="sw" style="background:#0f766e"></i>Ship + distribute</span>
-      <span><i class="sw" style="background:#38bdf8"></i>Lands in DC</span>
+      <span><i class="sw" style="background:#16a34a"></i>Seed in-club hold</span>
+      <span><i class="sw" style="background:#38bdf8"></i>Full supply in DC</span>
       <span><i class="sw" style="background:#2dd4bf"></i>Launch (Monday)</span>
     </div>
     <div class="note" id="note"></div>
@@ -201,13 +224,14 @@
 
 <script>
   const DAY = 86400000;
-  const DEFAULTS = { binder:45, powder:12, pkg:8, prc:3, ship:3, confirm:'2026-07-09' };
-  const SLIDERS = ['binder','powder','pkg','prc','ship'];
+  const DEFAULTS = { binder:45, powder:12, pkg:8, prc:3, ship:3, confirm:'2026-07-09', seed:true, seedhold:30, seedlead:5 };
+  const SLIDERS = ['binder','powder','pkg','prc','ship','seedhold','seedlead'];
 
   // Calendar-based day addition (avoids daylight-saving off-by-one)
   const addD = (base, days) => { const d = new Date(base); d.setDate(d.getDate() + days); return d; };
-  // Roll a date forward to the next Monday (Costco launches are always Mondays; stays put if already Monday)
+  // Roll a date forward to the next Monday (stays put if already Monday)
   const nextMonday = base => { const d = new Date(base); d.setDate(d.getDate() + ((1 - d.getDay() + 7) % 7)); return d; };
+  const maxD = (a, b) => a > b ? a : b;
   const fmt = d => d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
   const fmtShort = d => d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
 
@@ -225,7 +249,8 @@
   const vals = () => ({
     binder:+el('binder').value, powder:+el('powder').value, pkg:+el('pkg').value,
     prc:+el('prc').value, ship:+el('ship').value,
-    confirm: el('confirm').value
+    seedhold:+el('seedhold').value, seedlead:+el('seedlead').value,
+    confirm: el('confirm').value, seed: el('seed').checked
   });
 
   function compute(v) {
@@ -237,11 +262,23 @@
     const critical = powderEnd > pkgEnd ? 'powder' : 'packaging';
     const prcEnd = addD(bothReady, v.prc * 7);
     const shipEnd = addD(prcEnd, v.ship * 7);
-    const launch = nextMonday(shipEnd);   // Costco launch day is always a Monday
-    const dc = addD(launch, -7);           // lands in DC one week earlier (also a Monday)
+
+    // Full-supply path: launch can't be before the full run is shipped in (rolled to Monday)
+    const supplyLaunch = nextMonday(shipEnd);
+
+    // Seed path: first pack-out units ship early, land in DC on first eligible Monday,
+    // then must sit in-club for `seedhold` days.
+    const seedReady = bothReady;                              // day 1 of pack-out
+    const seedDC = nextMonday(addD(seedReady, v.seedlead));   // one Monday hop
+    const seedLaunch = nextMonday(addD(seedDC, v.seedhold));  // earliest launch the seed clock allows
+
+    const launch = v.seed ? maxD(seedLaunch, supplyLaunch) : supplyLaunch;
+    const gate = !v.seed ? 'supply' : (seedLaunch > supplyLaunch ? 'seed' : 'supply');
+    const dc = addD(launch, -7);
+
     return { start, powderStart:start, powderEnd, binderStart:start, binderEnd,
              pkgStart, pkgEnd, prcStart:bothReady, prcEnd, shipStart:prcEnd, shipEnd,
-             launch, dc, bothReady, critical };
+             supplyLaunch, seedReady, seedDC, seedLaunch, launch, gate, dc, bothReady, critical };
   }
 
   function buildAxis(rowCount) {
@@ -287,36 +324,53 @@
     el('pkgVal').textContent    = v.pkg + ' wk';
     el('prcVal').textContent    = v.prc + ' wk';
     el('shipVal').textContent   = v.ship + ' wk';
+    el('seedholdVal').textContent = v.seedhold + ' days';
+    el('seedleadVal').textContent = v.seedlead + ' days';
+
+    // show/hide seed-only controls + card
+    document.querySelectorAll('.seedctl').forEach(n => n.style.display = v.seed ? '' : 'none');
+    el('seedCard').style.display = v.seed ? '' : 'none';
 
     const r = compute(v);
     AXIS_START = new Date(r.start.getFullYear(), r.start.getMonth(), 1);
     AXIS_END = new Date(r.launch.getFullYear(), r.launch.getMonth() + 2, 1);
     AXIS_SPAN = (AXIS_END - AXIS_START) / DAY;
 
-    const rowCount = 5;
+    const rowCount = v.seed ? 6 : 5;
     buildAxis(rowCount);
 
     const weeks = Math.round((r.launch - r.start) / DAY / 7);
     el('shipDate').textContent = fmt(r.launch);
     el('shipWk').textContent = `(~${weeks} weeks from confirmation)`;
     el('dcDate').textContent = fmt(r.dc);
+    el('seedDate').textContent = fmt(r.seedDC);
 
     let html = '';
     html += bar('wait',   r.binderStart, r.binderEnd, {name:'Science binder', sub:`Costco · ${v.binder} days`, bar:'Approval'});
     html += bar('powder', r.powderStart, r.powderEnd, {name:'Powder', sub:`${v.powder} wk · at confirmation`, bar:'Produce powder'});
     html += bar('pkg',    r.pkgStart,    r.pkgEnd,    {name:'Packaging', sub:`${v.pkg} wk · needs binder`, bar:'Produce packaging'});
     html += bar('prc',    r.prcStart,    r.prcEnd,    {name:'Pack-out @ PRC', sub:`${v.prc} wk`, bar:'Pack out'});
-    html += bar('ship',   r.shipStart,   r.shipEnd,   {name:'Ship + distribute', sub:`${v.ship} wk`, bar:'To Costco'});
+    html += bar('ship',   r.shipStart,   r.shipEnd,   {name:'Ship + distribute', sub:`${v.ship} wk · full supply`, bar:'To Costco'});
+    if (v.seed) html += bar('seed', r.seedDC, r.launch, {name:'Seed in-club', sub:`${v.seedhold}-day min · few thousand units`, bar:'In-club hold'});
     el('rows').innerHTML = html;
 
-    addMarker('dcmark', 'DC', r.dc, rowCount);
+    addMarker('dcmark', 'Full supply', r.dc, rowCount);
     addMarker('lmark', 'Launch (Mon)', r.launch, rowCount);
 
     const critLabel = r.critical === 'packaging'
-      ? `The <span class="critical">packaging track is the critical path</span> — packaging finishes ${fmtShort(r.pkgEnd)}, after powder (${fmtShort(r.powderEnd)}), so binder + packaging time drives the launch date.`
-      : `The <span class="critical">powder track is the critical path</span> — powder finishes ${fmtShort(r.powderEnd)}, after packaging (${fmtShort(r.pkgEnd)}), so binder approval no longer gates the launch.`;
-    const shifted = r.launch - r.shipEnd > 0 ? ` Production finishes ${fmtShort(r.shipEnd)}; Costco launches on a Monday, so launch rolls to ${fmtShort(r.launch)}.` : ` Production finishes on a Monday, so launch holds at ${fmtShort(r.launch)}.`;
-    el('note').innerHTML = `Pack-out can't begin until <b>both</b> powder and packaging are done (${fmtShort(r.bothReady)}). ${critLabel}${shifted}`;
+      ? `In production, the <span class="critical">packaging track is the critical path</span> (finishes ${fmtShort(r.pkgEnd)}, after powder ${fmtShort(r.powderEnd)}).`
+      : `In production, the <span class="critical">powder track is the critical path</span> (finishes ${fmtShort(r.powderEnd)}, after packaging ${fmtShort(r.pkgEnd)}).`;
+
+    let note = `Pack-out can't begin until <b>both</b> powder and packaging are done (${fmtShort(r.bothReady)}). ${critLabel}`;
+    if (v.seed) {
+      note += `<br>Seeding: first units land in Costco DCs ${fmtShort(r.seedDC)} (Mon), starting the ${v.seedhold}-day in-club clock → allows launch ${fmtShort(r.seedLaunch)}. Full supply ships in by ${fmtShort(r.shipEnd)} → allows launch ${fmtShort(r.supplyLaunch)}. Launch is the later of the two. `;
+      note += r.gate === 'seed'
+        ? `<span class="critical">The 30-day seed hold is driving the launch date.</span>`
+        : `<span class="critical">Full supply is the driver — the seed hold fits inside the existing timeline, so seeding doesn't push launch.</span>`;
+    } else {
+      note += `<br>Launch is the first Monday after full supply ships in (${fmtShort(r.shipEnd)}).`;
+    }
+    el('note').innerHTML = note;
   }
 
   // ---------- Live sync (Firebase Realtime Database) ----------
@@ -327,6 +381,7 @@
   function setControls(v) {
     SLIDERS.forEach(id => { if (v[id] != null) el(id).value = v[id]; });
     if (v.confirm != null) el('confirm').value = v.confirm;
+    if (v.seed != null) el('seed').checked = !!v.seed;
   }
 
   function pushState() {
@@ -372,8 +427,9 @@
   }
 
   // ---------- Wire up ----------
-  ['binder','powder','pkg','prc','ship','confirm'].forEach(id =>
+  ['binder','powder','pkg','prc','ship','seedhold','seedlead','confirm'].forEach(id =>
     el(id).addEventListener('input', onLocalInput));
+  el('seed').addEventListener('change', onLocalInput);
   el('reset').addEventListener('click', () => { setControls(DEFAULTS); render(); pushState(); });
 
   render();
