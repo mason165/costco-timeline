@@ -5,33 +5,60 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Super Glow — Costco Launch Timeline</title>
 <style>
-  :root { color-scheme: light; }
+  :root {
+    color-scheme: dark;
+    --bg:#0e1116;
+    --panel:#161b22;
+    --panel-2:#1c222b;
+    --border:#2a313c;
+    --text:#e6e8eb;
+    --muted:#9aa2ad;
+    --faint:#6b7280;
+    --grid:#232a34;
+    --teal:#14b8a6;
+  }
   * { box-sizing: border-box; }
   body {
     margin: 0;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: #f7f8fa;
-    color: #1a1d21;
+    background: var(--bg);
+    color: var(--text);
     padding: 24px;
   }
   .wrap { max-width: 1040px; margin: 0 auto; }
   .head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
   h1 { font-size: 22px; margin: 0 0 2px; }
-  .sub { color: #6b7280; font-size: 13px; margin-bottom: 20px; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
   .live-pill {
     display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:600;
-    padding:6px 12px; border-radius:999px; border:1px solid #e5e7eb; background:#fff; color:#6b7280;
+    padding:6px 12px; border-radius:999px; border:1px solid var(--border); background:var(--panel); color:var(--muted);
   }
-  .live-pill .dotp { width:9px; height:9px; border-radius:50%; background:#9ca3af; }
-  .live-pill.on { color:#166534; border-color:#bbf7d0; background:#f0fdf4; }
-  .live-pill.on .dotp { background:#22c55e; box-shadow:0 0 0 3px #dcfce7; }
+  .live-pill .dotp { width:9px; height:9px; border-radius:50%; background:var(--faint); }
+  .live-pill.on { color:#4ade80; border-color:#14532d; background:#0d2318; }
+  .live-pill.on .dotp { background:#22c55e; box-shadow:0 0 0 3px #14532d; }
 
   .controls {
-    background: #fff; border: 1px solid #e5e7eb; border-radius: 12px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
     padding: 18px 20px; margin-bottom: 18px;
   }
-  .ctitle { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:#9ca3af; font-weight:700; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; }
-  .reset { border:1px solid #d1d5db; background:#fff; color:#374151; padding:5px 12px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:600; text-transform:none; letter-spacing:0; }
+  .ctitle { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--faint); font-weight:700; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; }
+  .reset { border:1px solid var(--border); background:var(--panel-2); color:var(--text); padding:5px 12px; border-radius:8px; font-size:12px; cursor:pointer; font-weight:600; text-transform:none; letter-spacing:0; }
+  .reset:hover { border-color:var(--teal); }
+
+  .toprow { display:flex; flex-wrap:wrap; gap:16px 28px; align-items:center; padding-bottom:16px; margin-bottom:16px; border-bottom:1px solid var(--border); }
+  .field { display:flex; flex-direction:column; gap:6px; font-size:13px; font-weight:600; }
+  .field input[type=date] {
+    background:var(--panel-2); color:var(--text); border:1px solid var(--border);
+    border-radius:8px; padding:7px 10px; font-size:13px; font-family:inherit;
+  }
+  .switch { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:600; cursor:pointer; user-select:none; }
+  .switch input { position:absolute; opacity:0; width:0; height:0; }
+  .track-sw { width:42px; height:24px; border-radius:999px; background:var(--panel-2); border:1px solid var(--border); position:relative; transition:background .15s; flex:0 0 auto; }
+  .track-sw::after { content:""; position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#8b95a3; transition:transform .15s, background .15s; }
+  .switch input:checked + .track-sw { background:#166534; border-color:#166534; }
+  .switch input:checked + .track-sw::after { transform:translateX(18px); background:#4ade80; }
+  .switch small { display:block; font-weight:400; color:var(--faint); font-size:11px; }
+
   .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:16px 28px; }
   .slider-block .slider-label { font-size:13px; font-weight:600; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; }
   .slider-label .dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:7px; vertical-align:middle; }
@@ -43,22 +70,27 @@
   #prc    { accent-color:#0ea5e9; }
   #ship   { accent-color:#0f766e; }
 
-  .ship-card {
-    background:#0f766e; color:#fff; border-radius:12px; padding:16px 20px; margin-bottom:18px;
-    display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 14px;
-  }
-  .ship-card .lbl { font-size:13px; opacity:.85; }
-  .ship-card .date { font-size:20px; font-weight:700; }
-  .ship-card .wk { font-size:13px; opacity:.85; }
+  .stats { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px; }
+  .stat { flex:1 1 260px; border-radius:12px; padding:16px 20px; }
+  .stat .lbl { font-size:13px; opacity:.85; margin-bottom:4px; }
+  .stat .date { font-size:22px; font-weight:800; letter-spacing:-.01em; }
+  .stat .wk { font-size:12px; opacity:.8; margin-top:2px; }
+  .stat.dc { background:var(--panel); border:1px solid var(--border); border-left:4px solid #38bdf8; }
+  .stat.dc .date { color:#7dd3fc; }
+  .stat.launch { background:#0f766e; color:#fff; }
 
-  .chart { background:#fff; border:1px solid #e5e7eb; border-radius:12px; padding:20px; overflow-x:auto; }
-  .axis { position:relative; height:22px; margin-left:150px; border-bottom:1px solid #e5e7eb; }
-  .tick { position:absolute; top:0; font-size:11px; color:#9ca3af; transform:translateX(2px); }
-  .tick .line { position:absolute; top:22px; width:1px; background:#eef0f3; }
+  .chart { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:20px; overflow-x:auto; }
+  .axis { position:relative; height:22px; margin-left:150px; border-bottom:1px solid var(--border); }
+  .tick { position:absolute; top:0; font-size:11px; color:var(--faint); transform:translateX(2px); }
+  .tick .line { position:absolute; top:22px; width:1px; background:var(--grid); }
+  .dcmark { position:absolute; top:22px; width:0; border-left:2px dashed #38bdf8; z-index:2; }
+  .dcmark span { position:absolute; top:3px; right:6px; font-size:10px; font-weight:700; color:#7dd3fc; white-space:nowrap; }
+  .lmark { position:absolute; top:22px; width:0; border-left:2px solid #2dd4bf; z-index:2; }
+  .lmark span { position:absolute; top:3px; left:6px; font-size:10px; font-weight:700; color:#2dd4bf; white-space:nowrap; }
 
   .row { display:flex; align-items:center; height:46px; }
   .row .name { width:150px; flex:0 0 150px; font-size:13px; font-weight:600; padding-right:12px; }
-  .row .name small { display:block; font-weight:400; color:#9ca3af; font-size:11px; }
+  .row .name small { display:block; font-weight:400; color:var(--faint); font-size:11px; }
   .track { position:relative; flex:1; height:100%; }
   .bar {
     position:absolute; top:9px; height:28px; border-radius:6px;
@@ -70,13 +102,13 @@
   .bar.pkg { background:#8b5cf6; }
   .bar.prc { background:#0ea5e9; }
   .bar.ship { background:#0f766e; }
-  .bar .datetag { position:absolute; right:-1px; transform:translateX(100%); padding-left:6px; color:#374151; font-weight:600; }
+  .bar .datetag { position:absolute; right:-1px; transform:translateX(100%); padding-left:6px; color:var(--text); font-weight:600; }
 
-  .legend { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; font-size:12px; color:#4b5563; }
+  .legend { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; font-size:12px; color:var(--muted); }
   .legend span { display:flex; align-items:center; gap:6px; }
   .sw { width:14px; height:14px; border-radius:3px; }
-  .note { font-size:12px; color:#6b7280; margin-top:14px; line-height:1.5; }
-  .critical { color:#b45309; font-weight:600; }
+  .note { font-size:12px; color:var(--muted); margin-top:14px; line-height:1.5; }
+  .critical { color:#fbbf24; font-weight:600; }
 </style>
 </head>
 <body>
@@ -85,10 +117,18 @@
     <h1>Super Glow — Costco Launch Timeline</h1>
     <span class="live-pill" id="livePill"><span class="dotp"></span><span id="liveText">Local mode</span></span>
   </div>
-  <div class="sub">Buyer confirmation assumed <b>Thu, Jul 9, 2026</b>. Powder production starts on confirmation; packaging can't start until the science binder is approved.</div>
+  <div class="sub">Powder production starts on buyer confirmation; packaging can't start until the science binder is approved. Set the confirmation date and adjust any variable below.</div>
 
   <div class="controls">
     <div class="ctitle"><span>Adjust any variable</span><button class="reset" id="reset">Reset to defaults</button></div>
+
+    <div class="toprow">
+      <label class="field">
+        <span>Buyer confirmation date</span>
+        <input type="date" id="confirm" value="2026-07-09">
+      </label>
+    </div>
+
     <div class="grid2">
       <div class="slider-block">
         <div class="slider-label"><span><i class="dot" style="background:#e5a53a"></i>Science binder approval</span><b id="binderVal"></b></div>
@@ -113,10 +153,17 @@
     </div>
   </div>
 
-  <div class="ship-card">
-    <span class="lbl">Product hits Costco warehouses:</span>
-    <span class="date" id="shipDate">—</span>
-    <span class="wk" id="shipWk"></span>
+  <div class="stats">
+    <div class="stat dc">
+      <div class="lbl">Product lands in Costco DC</div>
+      <div class="date" id="dcDate">—</div>
+      <div class="wk">1 week before launch</div>
+    </div>
+    <div class="stat launch">
+      <div class="lbl">Product hits Costco warehouses (launch)</div>
+      <div class="date" id="shipDate">—</div>
+      <div class="wk" id="shipWk"></div>
+    </div>
   </div>
 
   <div class="chart">
@@ -128,6 +175,8 @@
       <span><i class="sw" style="background:#8b5cf6"></i>Packaging</span>
       <span><i class="sw" style="background:#0ea5e9"></i>Pack-out @ PRC</span>
       <span><i class="sw" style="background:#0f766e"></i>Ship + distribute</span>
+      <span><i class="sw" style="background:#38bdf8"></i>Lands in DC</span>
+      <span><i class="sw" style="background:#2dd4bf"></i>Launch (Monday)</span>
     </div>
     <div class="note" id="note"></div>
   </div>
@@ -152,33 +201,53 @@
 
 <script>
   const DAY = 86400000;
-  const START = new Date(2026, 6, 9);          // Jul 9, 2026 (confirmation)
-  const AXIS_START = new Date(2026, 6, 1);      // Jul 1, 2026
-  const DEFAULTS = { binder:45, powder:12, pkg:8, prc:3, ship:3 };
-  const IDS = ['binder','powder','pkg','prc','ship'];
+  const DEFAULTS = { binder:45, powder:12, pkg:8, prc:3, ship:3, confirm:'2026-07-09' };
+  const SLIDERS = ['binder','powder','pkg','prc','ship'];
 
-  const addD = (base, days) => new Date(base.getTime() + days * DAY);
-  const fmt = d => d.toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+  // Calendar-based day addition (avoids daylight-saving off-by-one)
+  const addD = (base, days) => { const d = new Date(base); d.setDate(d.getDate() + days); return d; };
+  // Roll a date forward to the next Monday (Costco launches are always Mondays; stays put if already Monday)
+  const nextMonday = base => { const d = new Date(base); d.setDate(d.getDate() + ((1 - d.getDay() + 7) % 7)); return d; };
+  const fmt = d => d.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' });
   const fmtShort = d => d.toLocaleDateString('en-US', { month:'short', day:'numeric' });
 
-  let AXIS_END, AXIS_SPAN;
+  let AXIS_START, AXIS_END, AXIS_SPAN;
   const pct = date => ((date - AXIS_START) / DAY / AXIS_SPAN) * 100;
 
+  const el = id => document.getElementById(id);
+
+  function getStart() {
+    const s = el('confirm').value || DEFAULTS.confirm;
+    const [y,m,d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+
+  const vals = () => ({
+    binder:+el('binder').value, powder:+el('powder').value, pkg:+el('pkg').value,
+    prc:+el('prc').value, ship:+el('ship').value,
+    confirm: el('confirm').value
+  });
+
   function compute(v) {
-    const powderEnd = addD(START, v.powder * 7);
-    const binderEnd = addD(START, v.binder);
+    const start = getStart();
+    const powderEnd = addD(start, v.powder * 7);
+    const binderEnd = addD(start, v.binder);
     const pkgStart = binderEnd, pkgEnd = addD(binderEnd, v.pkg * 7);
     const bothReady = powderEnd > pkgEnd ? powderEnd : pkgEnd;
     const critical = powderEnd > pkgEnd ? 'powder' : 'packaging';
     const prcEnd = addD(bothReady, v.prc * 7);
     const shipEnd = addD(prcEnd, v.ship * 7);
-    return { powderStart:START, powderEnd, binderStart:START, binderEnd,
-             pkgStart, pkgEnd, prcStart:bothReady, prcEnd, shipStart:prcEnd, shipEnd, bothReady, critical };
+    const launch = nextMonday(shipEnd);   // Costco launch day is always a Monday
+    const dc = addD(launch, -7);           // lands in DC one week earlier (also a Monday)
+    return { start, powderStart:start, powderEnd, binderStart:start, binderEnd,
+             pkgStart, pkgEnd, prcStart:bothReady, prcEnd, shipStart:prcEnd, shipEnd,
+             launch, dc, bothReady, critical };
   }
 
-  function buildAxis() {
-    const axis = document.getElementById('axis');
+  function buildAxis(rowCount) {
+    const axis = el('axis');
     axis.innerHTML = '';
+    const lineH = rowCount * 46;
     let d = new Date(AXIS_START);
     while (d < AXIS_END) {
       const t = document.createElement('div');
@@ -187,10 +256,19 @@
       t.textContent = d.toLocaleDateString('en-US', { month:'short' }) +
         (d.getMonth() === 0 ? " '"+String(d.getFullYear()).slice(2) : '');
       const line = document.createElement('div');
-      line.className = 'line'; line.style.height = (46 * 5) + 'px';
+      line.className = 'line'; line.style.height = lineH + 'px';
       t.appendChild(line); axis.appendChild(t);
       d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
     }
+  }
+
+  function addMarker(cls, label, date, rowCount) {
+    const mk = document.createElement('div');
+    mk.className = cls;
+    mk.style.left = pct(date) + '%';
+    mk.style.height = (rowCount * 46) + 'px';
+    mk.innerHTML = '<span>' + label + '</span>';
+    el('axis').appendChild(mk);
   }
 
   function bar(cls, start, end, label) {
@@ -202,12 +280,6 @@
       </div></div>`;
   }
 
-  const el = id => document.getElementById(id);
-  const vals = () => ({
-    binder:+el('binder').value, powder:+el('powder').value, pkg:+el('pkg').value,
-    prc:+el('prc').value, ship:+el('ship').value
-  });
-
   function render() {
     const v = vals();
     el('binderVal').textContent = v.binder + ' days';
@@ -217,13 +289,17 @@
     el('shipVal').textContent   = v.ship + ' wk';
 
     const r = compute(v);
-    AXIS_END = new Date(r.shipEnd.getFullYear(), r.shipEnd.getMonth() + 2, 1);
+    AXIS_START = new Date(r.start.getFullYear(), r.start.getMonth(), 1);
+    AXIS_END = new Date(r.launch.getFullYear(), r.launch.getMonth() + 2, 1);
     AXIS_SPAN = (AXIS_END - AXIS_START) / DAY;
-    buildAxis();
 
-    const weeks = Math.round((r.shipEnd - START) / DAY / 7);
-    el('shipDate').textContent = fmt(r.shipEnd);
+    const rowCount = 5;
+    buildAxis(rowCount);
+
+    const weeks = Math.round((r.launch - r.start) / DAY / 7);
+    el('shipDate').textContent = fmt(r.launch);
     el('shipWk').textContent = `(~${weeks} weeks from confirmation)`;
+    el('dcDate').textContent = fmt(r.dc);
 
     let html = '';
     html += bar('wait',   r.binderStart, r.binderEnd, {name:'Science binder', sub:`Costco · ${v.binder} days`, bar:'Approval'});
@@ -233,27 +309,30 @@
     html += bar('ship',   r.shipStart,   r.shipEnd,   {name:'Ship + distribute', sub:`${v.ship} wk`, bar:'To Costco'});
     el('rows').innerHTML = html;
 
+    addMarker('dcmark', 'DC', r.dc, rowCount);
+    addMarker('lmark', 'Launch (Mon)', r.launch, rowCount);
+
     const critLabel = r.critical === 'packaging'
       ? `The <span class="critical">packaging track is the critical path</span> — packaging finishes ${fmtShort(r.pkgEnd)}, after powder (${fmtShort(r.powderEnd)}), so binder + packaging time drives the launch date.`
       : `The <span class="critical">powder track is the critical path</span> — powder finishes ${fmtShort(r.powderEnd)}, after packaging (${fmtShort(r.pkgEnd)}), so binder approval no longer gates the launch.`;
-    el('note').innerHTML = `Pack-out can't begin until <b>both</b> powder and packaging are done (${fmtShort(r.bothReady)}). ${critLabel}`;
+    const shifted = r.launch - r.shipEnd > 0 ? ` Production finishes ${fmtShort(r.shipEnd)}; Costco launches on a Monday, so launch rolls to ${fmtShort(r.launch)}.` : ` Production finishes on a Monday, so launch holds at ${fmtShort(r.launch)}.`;
+    el('note').innerHTML = `Pack-out can't begin until <b>both</b> powder and packaging are done (${fmtShort(r.bothReady)}). ${critLabel}${shifted}`;
   }
 
   // ---------- Live sync (Firebase Realtime Database) ----------
-  let applyingRemote = false;   // guard so remote updates don't echo back as new writes
+  let applyingRemote = false;
   let stateRef = null;
   let writeTimer = null;
 
-  function setSliders(v) {
-    IDS.forEach(id => { if (v[id] != null) el(id).value = v[id]; });
+  function setControls(v) {
+    SLIDERS.forEach(id => { if (v[id] != null) el(id).value = v[id]; });
+    if (v.confirm != null) el('confirm').value = v.confirm;
   }
 
   function pushState() {
     if (!stateRef) return;
     clearTimeout(writeTimer);
-    writeTimer = setTimeout(() => {
-      stateRef.set({ ...vals(), ts: Date.now() });
-    }, 120);   // debounce rapid slider drags
+    writeTimer = setTimeout(() => { stateRef.set({ ...vals(), ts: Date.now() }); }, 120);
   }
 
   function onLocalInput() {
@@ -268,18 +347,14 @@
       firebase.initializeApp(FIREBASE_CONFIG);
       const db = firebase.database();
       stateRef = db.ref('state');
-
-      // Receive shared slider state from everyone else
       stateRef.on('value', snap => {
         const v = snap.val();
         if (!v) return;
         applyingRemote = true;
-        setSliders(v);
+        setControls(v);
         render();
         applyingRemote = false;
       });
-
-      // Presence: how many people are viewing right now
       const presence = db.ref('presence');
       const me = presence.push();
       me.onDisconnect().remove();
@@ -288,7 +363,6 @@
         const n = s.numChildren();
         el('liveText').textContent = n <= 1 ? 'Live · just you' : `Live · ${n} viewing`;
       });
-
       el('livePill').classList.add('on');
       el('liveText').textContent = 'Live';
     } catch (e) {
@@ -298,19 +372,13 @@
   }
 
   // ---------- Wire up ----------
-  IDS.forEach(id => el(id).addEventListener('input', onLocalInput));
-  el('reset').addEventListener('click', () => {
-    setSliders(DEFAULTS);
-    render();
-    pushState();
-  });
+  ['binder','powder','pkg','prc','ship','confirm'].forEach(id =>
+    el(id).addEventListener('input', onLocalInput));
+  el('reset').addEventListener('click', () => { setControls(DEFAULTS); render(); pushState(); });
 
   render();
-  if (isConfigured && window.firebase) {
-    startLive();
-  } else {
-    el('liveText').textContent = 'Local mode';
-  }
+  if (isConfigured && window.firebase) { startLive(); }
+  else { el('liveText').textContent = 'Local mode'; }
 </script>
 </body>
 </html>
