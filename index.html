@@ -106,7 +106,9 @@
   .bar.prc { background:#0ea5e9; }
   .bar.ship { background:#0f766e; }
   .bar.seed { background:repeating-linear-gradient(45deg,#16a34a,#16a34a 6px,#15903d 6px,#15903d 12px); }
-  .bar .datetag { position:absolute; right:-1px; transform:translateX(100%); padding-left:6px; color:var(--text); font-weight:600; }
+  .datelab { position:absolute; top:50%; font-size:10px; font-weight:600; color:var(--faint); white-space:nowrap; pointer-events:none; font-variant-numeric:tabular-nums; }
+  .datelab.start { transform:translate(-100%,-50%); padding-right:6px; }
+  .datelab.end   { transform:translateY(-50%); padding-left:6px; color:var(--muted); }
 
   .legend { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; font-size:12px; color:var(--muted); }
   .legend span { display:flex; align-items:center; gap:6px; }
@@ -308,12 +310,16 @@
     el('axis').appendChild(mk);
   }
 
-  function bar(cls, start, end, label) {
-    const left = pct(start), width = Math.max(pct(end) - left, 0.5);
+  function bar(cls, start, end, label, opts) {
+    opts = opts || {};
+    const left = pct(start), right = pct(end), width = Math.max(right - left, 0.5);
+    const startLab = opts.start === false ? '' : `<span class="datelab start" style="left:${left}%">${fmtShort(start)}</span>`;
+    const endLab   = opts.end   === false ? '' : `<span class="datelab end" style="left:${right}%">${fmtShort(end)}</span>`;
     return `<div class="row">
       <div class="name">${label.name}<small>${label.sub}</small></div>
       <div class="track">
-        <div class="bar ${cls}" style="left:${left}%;width:${width}%">${label.bar}<span class="datetag">${fmtShort(end)}</span></div>
+        <div class="bar ${cls}" style="left:${left}%;width:${width}%">${label.bar}</div>
+        ${startLab}${endLab}
       </div></div>`;
   }
 
@@ -332,7 +338,9 @@
     el('seedCard').style.display = v.seed ? '' : 'none';
 
     const r = compute(v);
-    AXIS_START = new Date(r.start.getFullYear(), r.start.getMonth(), 1);
+    // Anchor axis to the 1st of the confirmation month, but back up a month if the
+    // confirmation falls in the first few days so the earliest start label has room.
+    AXIS_START = new Date(r.start.getFullYear(), r.start.getMonth() - (r.start.getDate() <= 4 ? 1 : 0), 1);
     AXIS_END = new Date(r.launch.getFullYear(), r.launch.getMonth() + 2, 1);
     AXIS_SPAN = (AXIS_END - AXIS_START) / DAY;
 
@@ -351,7 +359,7 @@
     html += bar('pkg',    r.pkgStart,    r.pkgEnd,    {name:'Packaging', sub:`${v.pkg} wk · needs binder`, bar:'Produce packaging'});
     html += bar('prc',    r.prcStart,    r.prcEnd,    {name:'Pack-out @ PRC', sub:`${v.prc} wk`, bar:'Pack out'});
     html += bar('ship',   r.shipStart,   r.shipEnd,   {name:'Ship + distribute', sub:`${v.ship} wk · full supply`, bar:'To Costco'});
-    if (v.seed) html += bar('seed', r.seedDC, r.launch, {name:'Seed in-club', sub:`${v.seedhold}-day min · few thousand units`, bar:'In-club hold'});
+    if (v.seed) html += bar('seed', r.seedDC, r.launch, {name:'Seed in-club', sub:`${v.seedhold}-day min · few thousand units`, bar:'In-club hold'}, {end:false});
     el('rows').innerHTML = html;
 
     addMarker('dcmark', 'Full supply', r.dc, rowCount);
